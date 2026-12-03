@@ -55,21 +55,29 @@ jobs:
           go-version-file: go.mod
           go-package: ./...
 
+  # Two jobs: "fix" runs third-party code (Go modules, their tests, govulncheck)
+  # and therefore gets a read-only token and no stored credentials. "publish"
+  # holds the write token but runs no project code: it only applies the
+  # prepared change after checking which files it touches.
   fix:
-    name: Security update release
+    name: Prepare security update
     needs: [image, govulncheck]
     if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: write # push the release commit to main
-      actions: write # start CI for it (a push with this token starts no workflow)
+      contents: read
     env:
       GOTOOLCHAIN: auto # build and test with the Go version written into go.mod
+    outputs:
+      release: ${{ steps.fix.outputs.release }}
+      version: ${{ steps.fix.outputs.version }}
+      patch: ${{ steps.patch.outputs.patch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -79,19 +87,60 @@ jobs:
       - name: PDF tools (the report test checks its output with qpdf)
         if: steps.fix.outputs.release == 'true'
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends qpdf poppler-utils
-      - name: Test before pushing
+      - name: Test before publishing
         if: steps.fix.outputs.release == 'true'
         run: go vet ./... && go test ./...
-      - name: Push to main and start CI
+      - name: Hand the change to the publish job
+        id: patch
         if: steps.fix.outputs.release == 'true'
+        run: |
+          git add -A
+          echo "patch=$(git diff --cached --binary | gzip -9 | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish security update
+    needs: fix
+    if: needs.fix.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # push the release commit to main
+      actions: write # start CI for it (a push with this token starts no workflow)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check and apply the prepared change
+        env:
+          PATCH: ${{ needs.fix.outputs.patch }}
+          VERSION: ${{ needs.fix.outputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad version '$VERSION'"; exit 1; }
+          base64 -d <<<"$PATCH" | gunzip > "$RUNNER_TEMP/fix.patch"
+          # Only the files a security release may change; never code or workflows.
+          allowed='^(go\.mod|go\.sum|Dockerfile|VERSION|CHANGELOG\.md|README\.md|README\.de\.md|docs/releases/v[0-9.]+\.md|deploy/casaos/Netward/docker-compose\.yml|deploy/truenas/ix-dev/community/netward/(app|ix_values)\.yaml|deploy/unraid/netward\.xml|\.github/ISSUE_TEMPLATE/bug_report\.yml)$'
+          files=$(git apply --numstat "$RUNNER_TEMP/fix.patch" | cut -f3)
+          [ -n "$files" ] || { echo "::error::empty change"; exit 1; }
+          bad=$(grep -Ev "$allowed" <<<"$files" || true)
+          [ -z "$bad" ] || { echo "::error::change touches files a security release must not change: $bad"; exit 1; }
+          # In the Dockerfile only the Go build image may change.
+          odd=$(awk '/^diff --git a\/Dockerfile /{f=1;next} /^diff --git /{f=0} f && /^[-+]/ && !/^(---|\+\+\+) / && !/^[-+]FROM --platform=\$BUILDPLATFORM golang:[0-9.]+-alpine@sha256:[0-9a-f]{64} AS build$/' "$RUNNER_TEMP/fix.patch")
+          [ -z "$odd" ] || { echo "::error::unexpected Dockerfile change: $odd"; exit 1; }
+          git apply --index "$RUNNER_TEMP/fix.patch"
+          [ "$(tr -d ' \n\r' < VERSION)" = "$VERSION" ] || { echo "::error::VERSION does not match"; exit 1; }
+          git diff --cached --stat
+      - name: Push to main and start CI
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.fix.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.fix.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
           git commit -q -m "Sicherheitsupdate $VERSION" -m "Automatically prepared by the security scan: Go and modules with known vulnerabilities updated to their fixed versions."
-          git push origin HEAD:main
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          # Fails if main moved since the scan; the next run starts over.
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin HEAD:main
           gh workflow run ci.yml --ref main
           echo "::notice::Netward $VERSION pushed; CI publishes and releases it when all checks pass."

@@ -19,6 +19,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
       startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
       !startsWith(github.event.workflow_run.head_branch, 'dependabot/github_actions/')
     runs-on: ubuntu-24.04
@@ -36,7 +37,7 @@ jobs:
         run: |
           # Only the open pull request by Dependabot whose head is the commit CI tested.
           pr=$(gh pr list --state open --head "$BRANCH" --json number,author,headRefOid \
-            --jq ".[] | select(.author.is_bot and (.author.login | test(\"dependabot\")) and .headRefOid == \"$SHA\") | .number")
+            --jq ".[] | select(.author.login == \"app/dependabot\" and .headRefOid == \"$SHA\") | .number")
           [ -n "$pr" ] || { echo "no open Dependabot pull request for $BRANCH at $SHA"; exit 0; }
           msg=$(gh pr view "$pr" --json commits --jq '.commits[] | .messageHeadline + "\n" + .messageBody')
           if grep -q 'update-type: version-update:semver-major' <<<"$msg"; then
