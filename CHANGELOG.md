@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen an Netward. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/);
 vor 1.0 können sich Einzelheiten noch ändern. Die Release-Notizen auf GitHub stehen in [`docs/releases`](docs/releases).
 
+## 0.4.2 – 2026-12-03
+
+### Sicherheit
+- Go 1.27.4 (Lücke in `net/http`, GO-2026-6859) und golang.org/x/net 0.62.0 (CVE-2026-78661).
+
+### Intern
+- Abhängigkeiten aktualisiert (x/crypto, x/sys, SQLite-Treiber, Svelte, Vite, Playwright, GitHub Actions); Node 26
+  zum Bauen der Weboberfläche.
+
 ## 0.4.1 – 2026-10-28
 
 ### Behoben
