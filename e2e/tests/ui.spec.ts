@@ -343,3 +343,55 @@ test('Wi-Fi map: hints, measuring, own floor plan', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Wohnung' })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('update notice shows the changelog of newer versions', async ({ page }, info) => {
+  const problems = watch(page);
+  const notes = [
+    '## Netward 9.0.1 – Security update',
+    '',
+    '*Deutsch weiter unten.*',
+    '',
+    'English text.',
+    '',
+    '---',
+    '',
+    '## Netward 9.0.1 – Sicherheitsupdate',
+    '',
+    'Die tägliche Prüfung hat eine Lücke gefunden. <img src=x onerror=alert(1)>',
+    '',
+    '### Behoben',
+    '',
+    '- **Go 9.9.9** statt 9.9.8.',
+    '- Siehe [Hinweis](https://github.com/Pyzyi/Netward/releases) und `docker compose pull`.',
+  ].join('\n');
+  const update = {
+    enabled: true, current: '9.0.0', latest: '9.0.1', available: true, security: true, checkedAt: Date.now(),
+    url: 'https://github.com/Pyzyi/Netward/releases/tag/v9.0.1',
+    releases: [{ version: '9.0.1', url: 'https://github.com/Pyzyi/Netward/releases/tag/v9.0.1', date: Date.parse('2026-12-03'), notes, security: true }],
+  };
+  await page.route('**/api/v1/overview', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), update } });
+  });
+  await login(page);
+  await page.evaluate(() => localStorage.removeItem('netward.updateHidden'));
+  await page.reload();
+  const bar = page.getByRole('status').filter({ hasText: 'Sicherheitsupdate: Netward 9.0.1 ist verfügbar.' });
+  await expect(bar).toBeVisible();
+  await bar.getByRole('button', { name: 'Was ist neu?' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Netward 9.0.1' });
+  await expect(dlg.getByText('Installiert ist Version 9.0.0')).toBeVisible();
+  await expect(dlg.getByText('Die tägliche Prüfung hat eine Lücke gefunden. <img src=x onerror=alert(1)>')).toBeVisible();
+  await expect(dlg.locator('img')).toHaveCount(0);
+  await expect(dlg.getByText('English text.')).toHaveCount(0);
+  await expect(dlg.locator('li strong', { hasText: 'Go 9.9.9' })).toBeVisible();
+  await expect(dlg.getByRole('link', { name: 'Hinweis' })).toHaveAttribute('href', 'https://github.com/Pyzyi/Netward/releases');
+  await page.screenshot({ path: test.info().outputPath(`update-${info.project.name}.png`) });
+  await dlg.getByRole('button', { name: 'Schließen' }).click();
+  await bar.getByRole('button', { name: 'Bis zur nächsten Version ausblenden' }).click();
+  await expect(bar).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('main#main')).toBeVisible();
+  await expect(page.getByText('Sicherheitsupdate: Netward 9.0.1 ist verfügbar.')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});

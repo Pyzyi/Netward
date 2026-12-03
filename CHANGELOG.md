@@ -3,6 +3,19 @@
 Alle nennenswerten Änderungen an Netward. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/);
 vor 1.0 können sich Einzelheiten noch ändern. Die Release-Notizen auf GitHub stehen in [`docs/releases`](docs/releases).
 
+## 0.5.0 – 2026-12-03
+
+### Neu
+- Hinweis auf neue Versionen oben auf jeder Seite, mit den Release-Notizen aller neueren Versionen in der eigenen
+  Sprache; Sicherheitsupdates sind markiert. Ausblenden bis zur nächsten Version.
+- Ereignis und Benachrichtigung „Neue Netward-Version“ (für Kanäle mit Sicherheitshinweisen einmalig eingeschaltet).
+
+### Intern
+- Tägliche statt wöchentliche Prüfung des veröffentlichten Images; bei behebbaren Lücken wird automatisch eine
+  Patch-Version gebaut, getestet und veröffentlicht (`.github/scripts/security-release.sh`).
+- Dependabot-Updates (ohne Major-Versionen und GitHub Actions) werden nach grünem CI automatisch übernommen.
+- `scripts/bump-version.sh` setzt die Version in allen Dateien.
+
 ## 0.4.2 – 2026-12-03
 
 ### Sicherheit

@@ -12,12 +12,13 @@ const (
 	KindInternetUp    = "internet_up"
 	KindSecurity      = "security_finding"
 	KindDeviceFlood   = "device_flood"
+	KindUpdate        = "update_available"
 	KindTest          = "test"
 )
 
 // Subscribable lists the kinds a channel can subscribe to.
 var Subscribable = []string{KindDeviceNew, KindDeviceOnline, KindDeviceOffline, KindIPConflict,
-	KindInternetDown, KindInternetUp, KindSecurity, KindDeviceFlood}
+	KindInternetDown, KindInternetUp, KindSecurity, KindDeviceFlood, KindUpdate}
 
 // Event is something worth telling the user about.
 type Event struct {

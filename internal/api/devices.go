@@ -12,6 +12,7 @@ import (
 	"github.com/Pyzyi/Netward/internal/scanner"
 	"github.com/Pyzyi/Netward/internal/software"
 	"github.com/Pyzyi/Netward/internal/store"
+	"github.com/Pyzyi/Netward/internal/update"
 )
 
 type counts struct {
@@ -39,6 +40,7 @@ type overviewResponse struct {
 	Baseline    int64           `json:"baseline"`
 	Types       map[string]int  `json:"types"`
 	Software    map[string]int  `json:"software"` // status -> device count
+	Update      *update.Status  `json:"update,omitempty"`
 }
 
 func (s *Server) scannerStatus() scanner.Status {
@@ -78,6 +80,10 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request, _ *sessi
 		} else {
 			resp.Software[software.StatusUnknown]++
 		}
+	}
+	if s.d.Update != nil {
+		u := s.d.Update.Status()
+		resp.Update = &u
 	}
 	findings, err := s.d.Store.ListFindings(r.Context())
 	if err != nil {

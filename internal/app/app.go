@@ -16,6 +16,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -137,6 +138,9 @@ func Run(ctx context.Context, o Options) error {
 	defer cancel(nil)
 	h := hub.New()
 	policy := egress.DefaultPolicy
+	if err := subscribeUpdates(ctx, st); err != nil {
+		return err
+	}
 	disp := notify.NewDispatcher(st, policy, log)
 	disp.SetLocale(settings.Language, settings.Timezone)
 	if err := disp.Reload(ctx); err != nil {
@@ -249,6 +253,10 @@ func Run(ctx context.Context, o Options) error {
 	})
 	mon.SetSoftwareHook(sec.TriggerSoftware)
 	upd := update.New(policy.HTTPClient(15*time.Second, 0), o.Version)
+	upd.OnChange(func(u update.Status) {
+		h.Publish("update", u)
+		announceUpdate(ctx, st, mon, disp, u, log)
+	})
 	upd.Configure(settings.UpdateCheck && !env.Demo)
 	if !env.Demo {
 		fritz.Configure(ctx, settings.FritzBox)
@@ -540,4 +548,56 @@ func RandomPassword() string {
 		b.WriteByte(alphabet[n.Int64()])
 	}
 	return b.String()
+}
+
+// announceUpdate writes an event and sends a notification once per new
+// version; the last announced version survives restarts.
+func announceUpdate(ctx context.Context, st *store.Store, mon *monitor.Monitor, n notify.Notifier, u update.Status, log *slog.Logger) {
+	if !u.Available || len(u.Releases) == 0 {
+		return
+	}
+	var last string
+	if err := st.GetSetting(ctx, "update_announced", &last); err != nil && !errors.Is(err, store.ErrNotFound) {
+		log.Error("update announcement", "err", err)
+		return
+	}
+	if last != "" && !update.Newer(u.Latest, last) {
+		return
+	}
+	if err := st.SetSetting(ctx, "update_announced", u.Latest); err != nil {
+		log.Error("update announcement", "err", err)
+		return
+	}
+	severity := "info"
+	if u.Security {
+		severity = "warning"
+	}
+	data := map[string]any{"version": u.Latest, "current": u.Current, "security": u.Security}
+	mon.AddEvent(ctx, notify.KindUpdate, severity, 0, data)
+	n.Notify(notify.Event{Kind: notify.KindUpdate, Severity: severity, TS: time.Now().UnixMilli(), Data: data})
+}
+
+// subscribeUpdates adds the update notice (0.5.0) once to every channel that
+// already receives security notices; the user can untick it afterwards.
+func subscribeUpdates(ctx context.Context, st *store.Store) error {
+	var done bool
+	if err := st.GetSetting(ctx, "migrate_update_kind", &done); err == nil && done {
+		return nil
+	} else if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	chs, err := st.ListChannels(ctx)
+	if err != nil {
+		return err
+	}
+	for i := range chs {
+		c := &chs[i]
+		if slices.Contains(c.Events, notify.KindSecurity) && !slices.Contains(c.Events, notify.KindUpdate) {
+			c.Events = append(c.Events, notify.KindUpdate)
+			if err := st.SaveChannel(ctx, c); err != nil {
+				return err
+			}
+		}
+	}
+	return st.SetSetting(ctx, "migrate_update_kind", true)
 }

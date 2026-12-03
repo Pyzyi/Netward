@@ -361,6 +361,7 @@ const de = {
   'event.ip_changed': '{name} hat jetzt die Adresse {to}',
   'event.ip_conflict': 'IP-Konflikt bei {ip}',
   'event.device_flood': 'Ungewöhnlich viele neue Geräte – Aufnahme gebremst',
+  'event.update_available': 'Netward {version} ist verfügbar',
   'event.scan_baseline': 'Erster Scan abgeschlossen: {count} Geräte gefunden',
   'event.device_removed': '{name} wurde vergessen',
   'event.device_merged': '{from} wurde mit {name} zusammengeführt',
@@ -704,6 +705,7 @@ const de = {
   'event.kind.internet_up': 'Internet wieder da',
   'event.kind.security_finding': 'Sicherheitshinweis',
   'event.kind.device_flood': 'Geräteflut',
+  'event.kind.update_available': 'Neue Netward-Version',
 
   'channel.ntfy': 'ntfy',
   'channel.gotify': 'Gotify',
@@ -990,6 +992,14 @@ const de = {
   'settings.updates.how': 'So aktualisierst du',
   'settings.updates.howZima': 'ZimaOS: Bei der App „Netward“ in den Einstellungen das Image neu laden bzw. die App neu erstellen. Per Kommandozeile im Ordner mit der docker-compose.yml:',
   'settings.updates.keep': 'Geräte, Namen, Verlauf, Konten und Einstellungen bleiben erhalten. Vor jeder Datenbank-Änderung legt Netward eine Sicherung im Ordner backup an.',
+  'update.title': 'Netward {v}',
+  'update.banner': 'Netward {v} ist verfügbar.',
+  'update.bannerSecurity': 'Sicherheitsupdate: Netward {v} ist verfügbar.',
+  'update.whatsNew': 'Was ist neu?',
+  'update.hide': 'Bis zur nächsten Version ausblenden',
+  'update.installed': 'Installiert ist Version {v}. Das hat sich seitdem geändert:',
+  'update.security': 'Sicherheitsupdate',
+  'update.github': 'Auf GitHub ansehen',
 };
 
 export type Key = keyof typeof de;
@@ -1355,6 +1365,7 @@ const en: Record<Key, string> = {
   'event.ip_changed': '{name} now uses {to}',
   'event.ip_conflict': 'IP conflict on {ip}',
   'event.device_flood': 'Unusually many new devices – admission throttled',
+  'event.update_available': 'Netward {version} is available',
   'event.scan_baseline': 'First scan finished: {count} devices found',
   'event.device_removed': '{name} was forgotten',
   'event.device_merged': '{from} was merged into {name}',
@@ -1698,6 +1709,7 @@ const en: Record<Key, string> = {
   'event.kind.internet_up': 'Internet restored',
   'event.kind.security_finding': 'Security notice',
   'event.kind.device_flood': 'Device flood',
+  'event.kind.update_available': 'New Netward version',
 
   'channel.ntfy': 'ntfy',
   'channel.gotify': 'Gotify',
@@ -1984,6 +1996,14 @@ const en: Record<Key, string> = {
   'settings.updates.how': 'How to update',
   'settings.updates.howZima': 'ZimaOS: in the settings of the "Netward" app, pull the image again or rebuild the app. On the command line, in the folder with docker-compose.yml:',
   'settings.updates.keep': 'Devices, names, history, accounts and settings are kept. Before every database change Netward saves a backup in the backup folder.',
+  'update.title': 'Netward {v}',
+  'update.banner': 'Netward {v} is available.',
+  'update.bannerSecurity': 'Security update: Netward {v} is available.',
+  'update.whatsNew': "What's new?",
+  'update.hide': 'Hide until the next version',
+  'update.installed': 'You are running version {v}. Changes since then:',
+  'update.security': 'Security update',
+  'update.github': 'View on GitHub',
 };
 
 const dicts = { de, en } as const;

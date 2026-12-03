@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
   import Logo from './Logo.svelte';
+  import UpdateDialog from './UpdateDialog.svelte';
   import { link, router } from '../router.svelte';
   import { auth, clock, logout, store } from '../state.svelte';
   import { relTime, t } from '../i18n.svelte';
@@ -24,6 +25,26 @@
   // The Wi-Fi view belongs to the devices.
   const active = (name: string) =>
     router.route.name === name || (name === 'devices' && (router.route.name === 'wlan' || router.route.name === 'wifimap')) || (name === 'overview' && router.route.name === 'persons');
+
+  // The update notice can be hidden per version; a newer one shows again.
+  const upd = $derived(store.overview?.update);
+  let hidden = $state(readHidden());
+  let showUpdate = $state(false);
+  function readHidden(): string {
+    try {
+      return localStorage.getItem('netward.updateHidden') ?? '';
+    } catch {
+      return '';
+    }
+  }
+  function hideUpdate() {
+    hidden = upd?.latest ?? '';
+    try {
+      localStorage.setItem('netward.updateHidden', hidden);
+    } catch {
+      /* private mode: hidden for this page only */
+    }
+  }
 
   function badgeFor(name: string): number {
     if (name === 'devices') return newCount;
@@ -78,6 +99,17 @@
     {#if !store.connected}
       <div class="conn" role="status"><Icon name="wifi-slash" size={16} /> {t('common.offlineBanner')}</div>
     {/if}
+    {#if upd?.available && upd.latest && hidden !== upd.latest}
+      <div class="upd" class:sec={upd.security} role="status">
+        <Icon name={upd.security ? 'shield-warning' : 'download-simple'} size={16} />
+        <span>{t(upd.security ? 'update.bannerSecurity' : 'update.banner', { v: upd.latest })}</span>
+        <button class="upd-link" type="button" onclick={() => (showUpdate = true)}>{t('update.whatsNew')}</button>
+        <button class="upd-x" type="button" onclick={hideUpdate} title={t('update.hide')} aria-label={t('update.hide')}>
+          <Icon name="x" size={15} />
+        </button>
+      </div>
+    {/if}
+    {#if upd && showUpdate}<UpdateDialog bind:open={showUpdate} status={upd} />{/if}
     {@render children()}
   </main>
 
@@ -291,6 +323,45 @@
     color: var(--warn);
     font-size: 13px;
     font-weight: 600;
+  }
+
+  .upd {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding: 7px 16px;
+    background: var(--surface-2);
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .upd.sec {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+  .upd-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .upd-x {
+    display: inline-flex;
+    padding: 3px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .upd-x:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
   }
 
   /* Phone tab bar */

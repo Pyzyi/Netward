@@ -1,12 +1,18 @@
 name: Security scan of the released image
 
 # CI scans every image when it is built. New vulnerabilities are found after
-# that, so the released image ("latest") is scanned again every week, for
-# both architectures, together with govulncheck on the current source.
+# that, so the released image ("latest") is scanned again every day, for both
+# architectures, together with govulncheck on the current source.
+#
+# When either finds something, the "fix" job updates Go and the affected
+# modules to their fixed versions, writes a patch release (VERSION, notes,
+# changelog), pushes it to main and starts CI, which tests, publishes and
+# releases it as usual. Nothing is released if a test fails or no fixed
+# version exists yet; the failed run then sends the usual e-mail.
 
 on:
   schedule:
-    - cron: '41 5 * * 3' # Wednesdays
+    - cron: '41 5 * * *'
   workflow_dispatch:
 
 permissions:
@@ -48,3 +54,44 @@ jobs:
           go-version-input: ''
           go-version-file: go.mod
           go-package: ./...
+
+  fix:
+    name: Security update release
+    needs: [image, govulncheck]
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # push the release commit to main
+      actions: write # start CI for it (a push with this token starts no workflow)
+    env:
+      GOTOOLCHAIN: auto # build and test with the Go version written into go.mod
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Update Go and vulnerable modules, prepare the release
+        id: fix
+        run: .github/scripts/security-release.sh
+      - name: PDF tools (the report test checks its output with qpdf)
+        if: steps.fix.outputs.release == 'true'
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends qpdf poppler-utils
+      - name: Test before pushing
+        if: steps.fix.outputs.release == 'true'
+        run: go vet ./... && go test ./...
+      - name: Push to main and start CI
+        if: steps.fix.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.fix.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Sicherheitsupdate $VERSION" -m "Automatically prepared by the security scan: Go and modules with known vulnerabilities updated to their fixed versions."
+          git push origin HEAD:main
+          gh workflow run ci.yml --ref main
+          echo "::notice::Netward $VERSION pushed; CI publishes and releases it when all checks pass."

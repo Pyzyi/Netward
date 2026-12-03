@@ -175,7 +175,7 @@ image tag `latest` always points to the newest release. To pin a minor version, 
 tagged `edge`.
 
 - **Docker Compose:** `docker compose pull && docker compose up -d`
-- **ZimaOS / CasaOS:** open the app settings and set the image tag to the new version (e.g. `0.4.2`), then save.
+- **ZimaOS / CasaOS:** open the app settings and set the image tag to the new version (e.g. `0.5.0`), then save.
   With `latest`, use "rebuild" or re-pull the image.
 - **Unraid:** *Check for updates* on the Docker tab.
 - **TrueNAS:** edit the app and save; with a version tag, change the tag.
@@ -183,8 +183,15 @@ tagged `edge`.
 Your devices, names, history, accounts and settings are kept. Before migrating the database, Netward writes a
 copy to `backup/pre-update-schema-N.db`. It also keeps a daily backup (the last three).
 
-Netward can tell you about new versions (*Settings → About*, off by default). It never installs anything itself:
-that would need access to the Docker socket, which is a bigger risk than the convenience is worth.
+Netward can tell you about new versions (*Settings → About*, off by default). It then checks GitHub once a day,
+shows a notice with the changelog at the top of every page (marked when it is a security update) and can send it
+through your notification channels. It never installs anything itself: that would need access to the Docker socket,
+which is a bigger risk than the convenience is worth. If you want fully automatic updates anyway, a separate tool
+such as Watchtower can pull `latest` for you – with that same access.
+
+**Security updates are released automatically.** Every day the published image and the source are checked for
+known vulnerabilities. When a fixed Go version or library exists, a patch release is built, tested and published
+without waiting for a maintainer; its notes say what was fixed.
 
 ## Why these permissions?
 

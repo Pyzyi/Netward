@@ -21,6 +21,11 @@ gh repo edit "$repo" \
 # Security reports go privately to the maintainer (SECURITY.md).
 gh api -X PUT "repos/$repo/private-vulnerability-reporting" >/dev/null
 
+# Dependabot alerts and security pull requests (merged automatically after CI
+# by .github/workflows/dependabot-merge.yml).
+gh api -X PUT "repos/$repo/vulnerability-alerts" >/dev/null
+gh api -X PUT "repos/$repo/automated-security-fixes" >/dev/null
+
 # Release tags (v*) cannot be moved or deleted: a moved tag would publish
 # other code under an existing version. Creating them stays open, because the
 # release job creates the tag; CI only releases tags on commits in main.

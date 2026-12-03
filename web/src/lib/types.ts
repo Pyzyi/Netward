@@ -167,6 +167,7 @@ export interface Overview {
   baseline: number;
   types: Record<string, number>;
   software: Record<SoftwareStatus, number>;
+  update?: UpdateStatus;
 }
 
 export interface Finding {
@@ -427,8 +428,18 @@ export interface UpdateStatus {
   latest?: string;
   url?: string;
   available: boolean;
+  security?: boolean;
+  releases?: ReleaseInfo[];
   checkedAt?: number;
   error?: string;
+}
+
+export interface ReleaseInfo {
+  version: string;
+  url: string;
+  date?: number;
+  notes?: string;
+  security?: boolean;
 }
 
 /** A milestone in the history of a device (docs/10, F1). */

@@ -3,7 +3,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { errorText } from './errors';
 import { api, ApiError, setCsrf, setUnauthorizedHandler } from './api';
 import { setLang } from './i18n.svelte';
-import type { AuthState, Device, EventItem, InternetStatus, Overview, ScannerStatus, Settings } from './types';
+import type { AuthState, Device, EventItem, InternetStatus, Overview, ScannerStatus, Settings, UpdateStatus } from './types';
 
 export const auth = $state<{ loaded: boolean; state: AuthState | null }>({ loaded: false, state: null });
 
@@ -175,13 +175,16 @@ function handle(type: string, data: unknown) {
       store.portScans = { ...store.portScans, [p.id]: p.running };
       break;
     }
+    case 'update':
+      if (store.overview) store.overview.update = data as UpdateStatus;
+      break;
     case 'resync':
       void loadAll();
       break;
   }
 }
 
-const streamTypes = ['device', 'device_removed', 'event', 'scanner', 'internet', 'security', 'settings', 'portscan', 'mqtt', 'resync'];
+const streamTypes = ['device', 'device_removed', 'event', 'scanner', 'internet', 'security', 'settings', 'portscan', 'mqtt', 'update', 'resync'];
 
 /** Opens the live stream. It is closed while the tab is hidden so several
  * open tabs never exhaust the browser's six connections per host. */

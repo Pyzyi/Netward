@@ -175,7 +175,7 @@ Zwischenstände der Entwicklung heißen `edge` und sind nicht für den Alltag ge
 **Aktualisieren ohne Neuinstallation** – Geräte, Namen, Verlauf, Konten und Einstellungen bleiben erhalten:
 
 - **ZimaOS / CasaOS:** Am zuverlässigsten: In den Einstellungen der App beim Image die Versionsnummer eintragen
-  (z. B. `ghcr.io/pyzyi/netward:0.4.2` statt `latest`) und speichern. Dann muss ZimaOS die neue Version laden.
+  (z. B. `ghcr.io/pyzyi/netward:0.5.0` statt `latest`) und speichern. Dann muss ZimaOS die neue Version laden.
   Mit `latest` die App neu erstellen bzw. das Image neu laden (je nach ZimaOS-Version „Update“, „Rebuild“ oder
   Speichern ohne Änderung).
 - **Unraid:** auf der Docker-Seite „Nach Updates suchen“.
@@ -189,9 +189,15 @@ Die Datenbank wird beim Start automatisch migriert. Vorher legt Netward eine Kop
 neuere Datenbank nicht öffnet. Zusätzlich entsteht einmal täglich eine Sicherung (die letzten drei bleiben erhalten).
 
 **Hinweis auf neue Versionen:** Unter *Einstellungen → Über Netward* lässt sich „Nach neuen Versionen suchen“
-einschalten (standardmäßig aus). Netward fragt dann einmal am Tag bei GitHub nach und zeigt einen Link zu den
-Release-Notizen. Es installiert nichts selbst: Dafür bräuchte der Container Zugriff auf Docker, und das wäre ein
-größeres Risiko als der Nutzen.
+einschalten (standardmäßig aus). Netward fragt dann einmal am Tag bei GitHub nach, zeigt oben auf jeder Seite einen
+Hinweis mit den Änderungen (bei Sicherheitsupdates entsprechend markiert) und meldet die neue Version auch über die
+Benachrichtigungskanäle. Es installiert nichts selbst: Dafür bräuchte der Container Zugriff auf Docker, und das wäre
+ein größeres Risiko als der Nutzen. Wer trotzdem vollautomatisch aktualisieren möchte, kann ein eigenes Werkzeug wie
+Watchtower `latest` nachladen lassen – mit genau diesem Zugriff.
+
+**Sicherheitsupdates erscheinen automatisch.** Das veröffentlichte Image und der Quellcode werden täglich auf
+bekannte Lücken geprüft. Gibt es eine behobene Go-Version oder Bibliothek, wird ohne Zutun eine Patch-Version gebaut,
+getestet und veröffentlicht; die Release-Notizen nennen, was behoben wurde.
 
 ## Warum diese Rechte?
 

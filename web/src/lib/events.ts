@@ -34,7 +34,7 @@ export const groupKinds: Record<EventGroup, string[]> = {
   presence: ['device_online', 'device_offline'],
   internet: ['internet_down', 'internet_up'],
   security: ['security_finding', 'ip_conflict', 'gateway_changed', 'dhcp_server_new', 'identity_changed', 'device_flood', 'auth_failed'],
-  system: ['auth_setup', 'auth_login', 'auth_password', 'config_settings', 'config_channel', 'config_network'],
+  system: ['update_available', 'auth_setup', 'auth_login', 'auth_password', 'config_settings', 'config_channel', 'config_network'],
 };
 
 /** Kinds worth showing on the overview: everything except routine sign-ins and settings changes. */
@@ -43,6 +43,7 @@ export const overviewKinds = [
   ...groupKinds.presence,
   ...groupKinds.internet,
   ...groupKinds.security,
+  'update_available',
 ];
 
 export type EventRun = { e: EventItem; count: number; firstTs: number };

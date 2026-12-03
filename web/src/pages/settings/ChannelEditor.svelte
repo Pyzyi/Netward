@@ -33,7 +33,7 @@
     const c = { ...(channel?.config ?? {}) } as Record<string, unknown>;
     for (const k of Object.keys(c)) if (c[k] === MASK) c[k] = '';
     cfg = c as ChannelConfig;
-    subs = channel?.events ?? ['device_new', 'ip_conflict', 'internet_up', 'security_finding', 'device_flood'];
+    subs = channel?.events ?? ['device_new', 'ip_conflict', 'internet_up', 'security_finding', 'device_flood', 'update_available'];
     enabled = channel?.enabled ?? true;
     error = '';
     savedId = null;

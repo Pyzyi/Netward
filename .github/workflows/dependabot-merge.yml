@@ -1,0 +1,49 @@
+name: Merge Dependabot updates
+
+# Dependabot proposes library updates every week. When CI passed on such a
+# pull request it is merged here, so updates do not wait for a click. Major
+# versions and GitHub Actions updates (workflow files, which this token may not
+# change) stay open for a review by hand. A merge releases nothing: the next
+# release ships it, and security fixes are released by the security scan.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
+      !startsWith(github.event.workflow_run.head_branch, 'dependabot/github_actions/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge the tested commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # Only the open pull request by Dependabot whose head is the commit CI tested.
+          pr=$(gh pr list --state open --head "$BRANCH" --json number,author,headRefOid \
+            --jq ".[] | select(.author.is_bot and (.author.login | test(\"dependabot\")) and .headRefOid == \"$SHA\") | .number")
+          [ -n "$pr" ] || { echo "no open Dependabot pull request for $BRANCH at $SHA"; exit 0; }
+          msg=$(gh pr view "$pr" --json commits --jq '.commits[] | .messageHeadline + "\n" + .messageBody')
+          if grep -q 'update-type: version-update:semver-major' <<<"$msg"; then
+            echo "::notice::#$pr contains a major update; left open for review"; exit 0
+          fi
+          # Base images (Go, Node) only move by patch releases on their own.
+          if [[ "$BRANCH" == dependabot/docker/* ]] && grep -q 'update-type: version-update:semver-minor' <<<"$msg"; then
+            echo "::notice::#$pr moves a base image to a new minor version; left open for review"; exit 0
+          fi
+          gh pr merge "$pr" --squash --match-head-commit "$SHA"

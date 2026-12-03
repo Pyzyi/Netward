@@ -63,7 +63,7 @@
   const icons: Record<string, string> = {
     device_new: 'user-plus', device_online: 'sign-in', device_offline: 'sign-out', ip_changed: 'shuffle',
     ip_conflict: 'warning', internet_down: 'wifi-slash', internet_up: 'globe-simple', security_finding: 'shield-warning',
-    device_flood: 'warning', device_removed: 'trash', device_merged: 'git-merge', scan_baseline: 'broadcast',
+    device_flood: 'warning', update_available: 'download-simple', device_removed: 'trash', device_merged: 'git-merge', scan_baseline: 'broadcast',
     auth_login: 'key', auth_failed: 'shield-warning', auth_setup: 'check-circle', auth_password: 'key',
     config_settings: 'gear-six', config_channel: 'gear-six', config_network: 'gear-six',
     gateway_changed: 'shield-warning', dhcp_server_new: 'broadcast', identity_changed: 'shield-warning', port_new: 'plus',

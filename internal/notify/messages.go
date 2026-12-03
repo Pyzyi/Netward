@@ -155,6 +155,14 @@ func Render(ev Event, lang string, loc *time.Location) Message {
 		msg.Title = tr(lang, "Ungewöhnlich viele neue Geräte", "Unusually many new devices")
 		msg.Body = tr(lang, "Netward nimmt vorübergehend keine weiteren neuen Geräte auf. Das kann auf ein fehlerhaftes Gerät oder einen Angriff im Netz hindeuten.",
 			"Netward temporarily stopped adding new devices. This can indicate a faulty device or an attack on the network.")
+	case KindUpdate:
+		if sec, _ := ev.Data["security"].(bool); sec {
+			msg.Title = tr(lang, "Sicherheitsupdate: Netward ", "Security update: Netward ") + str(ev.Data, "version")
+		} else {
+			msg.Title = tr(lang, "Netward ", "Netward ") + str(ev.Data, "version") + tr(lang, " ist verfügbar", " is available")
+		}
+		msg.Body = tr(lang, "Installiert ist ", "You are running ") + str(ev.Data, "current") +
+			tr(lang, ". Was neu ist, steht in Netward unter Einstellungen → Über.", ". See Settings → About in Netward for what's new.")
 	case KindTest:
 		msg.Title = tr(lang, "Testnachricht von Netward", "Test message from Netward")
 		msg.Body = tr(lang, "Wenn du das liest, ist der Kanal richtig eingerichtet.", "If you can read this, the channel works.")

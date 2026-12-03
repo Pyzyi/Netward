@@ -2,6 +2,7 @@
   import SettingsCard from '../../lib/components/SettingsCard.svelte';
   import Logo from '../../lib/components/Logo.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
+  import UpdateDialog from '../../lib/components/UpdateDialog.svelte';
   import { toast } from '../../lib/components/toast.svelte';
   import { api } from '../../lib/api';
   import { clock, store, updateSettings } from '../../lib/state.svelte';
@@ -18,7 +19,9 @@
   let busy = $state(false);
   let error = $state('');
   const dirty = $derived(check !== (s.updateCheck ?? false));
-  const upd = $derived(info?.update);
+  // The live status from the stream wins over the one loaded with the page.
+  const upd = $derived(store.overview?.update ?? info?.update);
+  let showNotes = $state(false);
 
   async function save() {
     busy = true;
@@ -55,8 +58,12 @@
   {#if upd?.enabled}
     {#if upd.available && upd.url}
       <p class="notice info">
-        <span>{t('settings.updates.available', { v: upd.latest ?? '' })} <a href={upd.url} target="_blank" rel="noopener noreferrer">{t('settings.updates.notes')}</a></span>
+        <span>
+          {t(upd.security ? 'update.bannerSecurity' : 'settings.updates.available', { v: upd.latest ?? '' })}
+          <button class="linkish" type="button" onclick={() => (showNotes = true)}>{t('settings.updates.notes')}</button>
+        </span>
       </p>
+      {#if showNotes}<UpdateDialog bind:open={showNotes} status={upd} />{/if}
     {:else if upd.error}
       <p class="muted small">{t('settings.updates.failed')}</p>
     {:else if upd.checkedAt}
@@ -93,5 +100,14 @@ docker compose up -d</pre>
   }
   .small {
     font-size: 13px;
+  }
+  .linkish {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--link, var(--accent));
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
 </style>
