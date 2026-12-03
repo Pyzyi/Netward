@@ -8,6 +8,9 @@ vor 1.0 können sich Einzelheiten noch ändern. Die Release-Notizen auf GitHub s
 ### Sicherheit
 - Go 1.27.4 (Lücke in `net/http`, GO-2026-6859) und golang.org/x/net 0.62.0 (CVE-2026-78661).
 
+### Behoben
+- WLAN-Karte: Upload-Messung blieb bei sehr schnellen Verbindungen ohne Ergebnis stehen (Browser-Speicher voll).
+
 ### Intern
 - Abhängigkeiten aktualisiert (x/crypto, x/sys, SQLite-Treiber, Svelte, Vite, Playwright, GitHub Actions); Node 26
   zum Bauen der Weboberfläche.

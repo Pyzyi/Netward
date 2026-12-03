@@ -75,15 +75,15 @@ async function download(signal: AbortSignal, progress: (f: number) => void): Pro
   }
 }
 
-let noise: Uint8Array<ArrayBuffer> | undefined;
-function payload(size: number): Blob {
-  if (!noise) {
-    noise = new Uint8Array(1 << 20);
-    for (let i = 0; i < noise.length; i += 65536) crypto.getRandomValues(noise.subarray(i, i + 65536));
-  }
-  const parts: BlobPart[] = [];
-  for (let left = size; left > 0; left -= noise.length) parts.push(noise.subarray(0, Math.min(left, noise.length)));
-  return new Blob(parts, { type: 'application/octet-stream' });
+const maxUpload = 32 << 20;
+
+// One block of random data for the whole upload. Every request sends a slice of
+// it: slices share the data, so fast connections with many requests do not fill
+// the browser's blob memory with copies.
+function noise(): Blob {
+  const chunk = new Uint8Array(1 << 20);
+  for (let i = 0; i < chunk.length; i += 65536) crypto.getRandomValues(chunk.subarray(i, i + 65536));
+  return new Blob(Array.from({ length: maxUpload / chunk.length }, () => chunk), { type: 'application/octet-stream' });
 }
 
 /** Upload: growing requests until about three seconds are measured. */
@@ -92,10 +92,11 @@ async function upload(signal: AbortSignal, progress: (f: number) => void): Promi
   let bytes = 0;
   let ms = 0;
   let first = true;
+  const data = noise();
   const start = performance.now();
   while (performance.now() - start < 3500) {
     const t0 = performance.now();
-    await check(await fetch(`${base}/upload`, { method: 'POST', headers: writeHeaders(), body: payload(size), credentials: 'same-origin', signal }));
+    await check(await fetch(`${base}/upload`, { method: 'POST', headers: writeHeaders(), body: data.slice(0, size), credentials: 'same-origin', signal }));
     const dt = performance.now() - t0;
     if (!first || performance.now() - start > 2000) {
       bytes += size;
@@ -103,7 +104,7 @@ async function upload(signal: AbortSignal, progress: (f: number) => void): Promi
     }
     first = false;
     progress(Math.min(1, (performance.now() - start) / 3500));
-    size = Math.min(32 << 20, Math.max(256 << 10, Math.round((size * 1000) / Math.max(dt, 1))));
+    size = Math.min(maxUpload, Math.max(256 << 10, Math.round((size * 1000) / Math.max(dt, 1))));
   }
   return ms > 0 ? (bytes * 8) / (ms / 1000) / 1e6 : 0;
 }
