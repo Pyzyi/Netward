@@ -13,8 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # commit the refreshed table to main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,33 +46,23 @@ jobs:
           if [ "$removed" -gt $((old / 50)) ]; then
             echo "::error::$removed of $old entries removed or changed; check oui-data by hand"; exit 1
           fi
-      - name: Describe the change for review
+      # Only the table itself may change; it is data (vendor names shown as
+      # text), checked above for size of change and by the tests. It ships
+      # with the next release.
+      - name: Commit to main
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.pkg.outputs.version }}
           INTEGRITY: ${{ steps.pkg.outputs.integrity }}
         run: |
-          {
-            echo "Weekly refresh of the embedded IEEE OUI table (MA-L, MA-M, MA-S) from oui-data $VERSION."
-            echo
-            echo "Package integrity: \`$INTEGRITY\`"
-            echo
-            echo "Entries: $(wc -l < "$RUNNER_TEMP/old.tsv") → $(wc -l < "$RUNNER_TEMP/new.tsv")"
-            echo "Lines removed or changed: $(diff "$RUNNER_TEMP/old.tsv" "$RUNNER_TEMP/new.tsv" | grep -c '^<' || true), added or changed: $(diff "$RUNNER_TEMP/old.tsv" "$RUNNER_TEMP/new.tsv" | grep -c '^>' || true)"
-            echo "Published by: $(npm view "oui-data@$VERSION" _npmUser.name 2>/dev/null || echo unknown)"
-            echo
-            echo '<details><summary>Changed entries (first 300 lines)</summary>'
-            echo
-            echo '```diff'
-            diff -u "$RUNNER_TEMP/old.tsv" "$RUNNER_TEMP/new.tsv" | tail -n +3 | grep '^[+-]' | head -300 || true
-            echo '```'
-            echo '</details>'
-            echo
-            echo 'CI does not run automatically on pull requests opened by GitHub Actions: close and reopen this PR to start it.'
-          } > "$RUNNER_TEMP/body.md"
-      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
-        with:
-          branch: chore/oui-update
-          commit-message: 'chore(oui): update vendor database to oui-data ${{ steps.pkg.outputs.version }}'
-          title: 'chore(oui): update vendor database to oui-data ${{ steps.pkg.outputs.version }}'
-          body-path: ${{ runner.temp }}/body.md
-          delete-branch: true
+          [[ "$VERSION" =~ ^[0-9][0-9A-Za-z.+-]*$ ]] || { echo "::error::bad version '$VERSION'"; exit 1; }
+          changed=$(git status --porcelain)
+          if [ -z "$changed" ]; then echo "vendor database unchanged"; exit 0; fi
+          [ "$changed" = " M internal/oui/oui.tsv.gz" ] || { echo "::error::unexpected changes: $changed"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -am "Herstellerdatenbank aktualisiert (oui-data $VERSION)" -m "Package integrity: $INTEGRITY" \
+            -m "Entries: $(wc -l < "$RUNNER_TEMP/old.tsv") -> $(wc -l < "$RUNNER_TEMP/new.tsv")"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin HEAD:main
