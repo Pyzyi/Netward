@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen an Netward. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/);
 vor 1.0 können sich Einzelheiten noch ändern. Die Release-Notizen auf GitHub stehen in [`docs/releases`](docs/releases).
 
+## 0.5.1 – 2026-12-12
+
+### Sicherheit
+- Automatisches Sicherheitsupdate. Behebt GO-2026-7038, GO-2026-7049, GO-2026-7051, GO-2026-7052.
+  - **Go 1.27.5** statt 1.27.4.
+  - **golang.org/x/crypto 0.60.0** statt 0.59.0.
+  - **golang.org/x/net 0.64.0** statt 0.62.0.
+  - **modernc.org/sqlite 1.64.0** statt 1.62.0.
+
 ## 0.5.0 – 2026-12-03
 
 ### Neu
