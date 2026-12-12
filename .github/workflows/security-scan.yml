@@ -100,7 +100,9 @@ jobs:
   publish:
     name: Publish security update
     needs: fix
-    if: needs.fix.outputs.release == 'true'
+    # !cancelled(): without a status function GitHub adds success(), which is
+    # false here because the scan jobs before "fix" failed – that is why we run.
+    if: ${{ !cancelled() && needs.fix.result == 'success' && needs.fix.outputs.release == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
